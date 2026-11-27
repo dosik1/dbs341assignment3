@@ -22,6 +22,8 @@ from webapp.rules import RuleViolation
 INTEGRITY_ERRORS = {
     "23505": (409, "unique_violation", "A record with these values already exists."),
     "23503": (409, "foreign_key_violation", "A referenced record is missing or another record still depends on it."),
+    # PostgreSQL 18 reports ON DELETE RESTRICT violations as 23001 instead of 23503.
+    "23001": (409, "foreign_key_violation", "A referenced record is missing or another record still depends on it."),
     "23514": (422, "check_violation", "A value violates a database constraint."),
     "23502": (422, "required_value_missing", "A required value is missing."),
 }

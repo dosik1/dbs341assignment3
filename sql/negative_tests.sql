@@ -44,7 +44,8 @@ EXCEPTION
     WHEN integrity_constraint_violation THEN
         GET STACKED DIAGNOSTICS actual_state = RETURNED_SQLSTATE,
             actual_constraint = CONSTRAINT_NAME, actual_column = COLUMN_NAME;
-        IF actual_state <> expected_state
+        -- PostgreSQL 18 reports ON DELETE RESTRICT as 23001 (restrict_violation) instead of 23503.
+        IF NOT (actual_state = expected_state OR (expected_state = '23503' AND actual_state = '23001'))
             OR expected_name IS DISTINCT FROM COALESCE(NULLIF(actual_constraint, ''), actual_column) THEN
             RAISE EXCEPTION 'Expected % (%), got % (%) for: %',
                 expected_name, expected_state,

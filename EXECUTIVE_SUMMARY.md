@@ -7,9 +7,9 @@
 
 | Member | Student ID | Contribution |
 | --- | --- | --- |
-| MEMBER1_NAME | MEMBER1_ID | MEMBER1_CONTRIBUTION |
-| MEMBER2_NAME | MEMBER2_ID | MEMBER2_CONTRIBUTION |
-| MEMBER3_NAME | MEMBER3_ID | MEMBER3_CONTRIBUTION |
+| Anuarbek | 202267655 | Part 1: the 15-table PostgreSQL schema with keys, deletion rules and constraints (`sql/schema.sql`), the fictional sample data and its checks (`seed.sql`, `validate_seed.sql`, `negative_tests.sql`), and the schema documentation. Also the SQL export, README, this summary and the ZIP. |
+| Abdulla | 202237949 | Part 2: the Python/SQLAlchemy bootstrap that creates and loads the database, and every numbered operation (Tasks 3–8) with bound parameters, before/after output and rollback (`part2/`). Checked results against the seed data; video editing and upload. |
+| Auyezkhan | 202262874 | Part 3: the FastAPI application with CRUD for users, papers, reviews and sessions, both required checks, transactions and error reporting (`webapp/`), the admin page, the API tests, and the Render + Supabase deployment. |
 
 ## Completed work
 
