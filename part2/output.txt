@@ -1,0 +1,452 @@
+Task 3.1 - Update Arman Armanov's phone number
+Before
+
+SELECT user_id, given_name, surname, email, phone_number
+FROM app_user
+WHERE email = :email
+Parameters {'email': 'arman.armanov@example.com'}
+user_id | given_name | surname | email | phone_number
+1 | Arman | Armanov | arman.armanov@example.com | +77000000001
+Rows returned 1
+
+Mutation and affected rows
+
+UPDATE app_user
+SET phone_number = :phone_number
+WHERE email = :email
+RETURNING user_id, email, phone_number
+Parameters {'phone_number': '+77773414141', 'email': 'arman.armanov@example.com'}
+user_id | email | phone_number
+1 | arman.armanov@example.com | +77773414141
+Rows returned 1
+
+After
+
+SELECT user_id, given_name, surname, email, phone_number
+FROM app_user
+WHERE email = :email
+Parameters {'email': 'arman.armanov@example.com'}
+user_id | given_name | surname | email | phone_number
+1 | Arman | Armanov | arman.armanov@example.com | +77773414141
+Rows returned 1
+Rolled back.
+
+Task 3.2 - Extend conference review deadlines
+Before
+
+SELECT conference_id, acronym, city, review_deadline
+FROM conference
+ORDER BY conference_id
+conference_id | acronym | city | review_deadline
+1 | QDS | Astana | 2026-11-05
+2 | ACF | Almaty | 2026-11-07
+3 | WRS | Karaganda | 2026-11-08
+Rows returned 3
+
+Mutation and affected rows
+
+UPDATE conference
+SET review_deadline = review_deadline + CASE
+    WHEN city = :city THEN :astana_days
+    ELSE :other_days
+END
+RETURNING conference_id, city, review_deadline
+Parameters {'city': 'Astana', 'astana_days': 7, 'other_days': 3}
+conference_id | city | review_deadline
+1 | Astana | 2026-11-12
+2 | Almaty | 2026-11-10
+3 | Karaganda | 2026-11-11
+Rows returned 3
+
+After
+
+SELECT conference_id, acronym, city, review_deadline
+FROM conference
+ORDER BY conference_id
+conference_id | acronym | city | review_deadline
+1 | QDS | Astana | 2026-11-12
+2 | ACF | Almaty | 2026-11-10
+3 | WRS | Karaganda | 2026-11-11
+Rows returned 3
+Rolled back.
+
+Task 4.1 - Delete withdrawn papers for Amina Aminova as corresponding author
+Before
+
+SELECT p.paper_id, p.title
+FROM paper AS p
+JOIN paper_author AS pa ON pa.paper_id = p.paper_id AND pa.is_corresponding
+JOIN app_user AS u ON u.user_id = pa.author_id
+WHERE p.status = :status AND u.email = :email
+ORDER BY p.paper_id
+Parameters {'status': 'withdrawn', 'email': 'amina.aminova@example.com'}
+paper_id | title
+2 | Compact Sketches for Windowed Aggregates
+4 | Feature Cache Admission for Shared Training Clusters
+Rows returned 2
+
+SELECT 'app_user' AS table_name, COUNT(*) AS row_count FROM public.app_user
+UNION ALL
+SELECT 'author' AS table_name, COUNT(*) AS row_count FROM public.author
+UNION ALL
+SELECT 'author_research_area' AS table_name, COUNT(*) AS row_count FROM public.author_research_area
+UNION ALL
+SELECT 'reviewer' AS table_name, COUNT(*) AS row_count FROM public.reviewer
+UNION ALL
+SELECT 'reviewer_expertise' AS table_name, COUNT(*) AS row_count FROM public.reviewer_expertise
+UNION ALL
+SELECT 'conference' AS table_name, COUNT(*) AS row_count FROM public.conference
+UNION ALL
+SELECT 'conference_host' AS table_name, COUNT(*) AS row_count FROM public.conference_host
+UNION ALL
+SELECT 'conference_reviewer' AS table_name, COUNT(*) AS row_count FROM public.conference_reviewer
+UNION ALL
+SELECT 'track' AS table_name, COUNT(*) AS row_count FROM public.track
+UNION ALL
+SELECT 'conference_session' AS table_name, COUNT(*) AS row_count FROM public.conference_session
+UNION ALL
+SELECT 'paper' AS table_name, COUNT(*) AS row_count FROM public.paper
+UNION ALL
+SELECT 'paper_keyword' AS table_name, COUNT(*) AS row_count FROM public.paper_keyword
+UNION ALL
+SELECT 'paper_author' AS table_name, COUNT(*) AS row_count FROM public.paper_author
+UNION ALL
+SELECT 'paper_version' AS table_name, COUNT(*) AS row_count FROM public.paper_version
+UNION ALL
+SELECT 'review' AS table_name, COUNT(*) AS row_count FROM public.review
+ORDER BY table_name;
+table_name | row_count
+app_user | 12
+author | 8
+author_research_area | 10
+conference | 3
+conference_host | 4
+conference_reviewer | 11
+conference_session | 4
+paper | 11
+paper_author | 20
+paper_keyword | 17
+paper_version | 15
+review | 17
+reviewer | 7
+reviewer_expertise | 9
+track | 5
+Rows returned 15
+
+Mutation and affected rows
+
+WITH target_papers AS (
+    SELECT p.paper_id, p.title
+    FROM paper AS p
+    JOIN paper_author AS pa ON pa.paper_id = p.paper_id AND pa.is_corresponding
+    JOIN app_user AS u ON u.user_id = pa.author_id
+    WHERE p.status = :status AND u.email = :email
+)
+DELETE FROM paper AS p
+USING target_papers AS target
+WHERE p.paper_id = target.paper_id
+RETURNING p.paper_id, p.title
+Parameters {'status': 'withdrawn', 'email': 'amina.aminova@example.com'}
+paper_id | title
+2 | Compact Sketches for Windowed Aggregates
+4 | Feature Cache Admission for Shared Training Clusters
+Rows returned 2
+
+After
+
+SELECT p.paper_id, p.title
+FROM paper AS p
+JOIN paper_author AS pa ON pa.paper_id = p.paper_id AND pa.is_corresponding
+JOIN app_user AS u ON u.user_id = pa.author_id
+WHERE p.status = :status AND u.email = :email
+ORDER BY p.paper_id
+Parameters {'status': 'withdrawn', 'email': 'amina.aminova@example.com'}
+paper_id | title
+Rows returned 0
+
+SELECT 'app_user' AS table_name, COUNT(*) AS row_count FROM public.app_user
+UNION ALL
+SELECT 'author' AS table_name, COUNT(*) AS row_count FROM public.author
+UNION ALL
+SELECT 'author_research_area' AS table_name, COUNT(*) AS row_count FROM public.author_research_area
+UNION ALL
+SELECT 'reviewer' AS table_name, COUNT(*) AS row_count FROM public.reviewer
+UNION ALL
+SELECT 'reviewer_expertise' AS table_name, COUNT(*) AS row_count FROM public.reviewer_expertise
+UNION ALL
+SELECT 'conference' AS table_name, COUNT(*) AS row_count FROM public.conference
+UNION ALL
+SELECT 'conference_host' AS table_name, COUNT(*) AS row_count FROM public.conference_host
+UNION ALL
+SELECT 'conference_reviewer' AS table_name, COUNT(*) AS row_count FROM public.conference_reviewer
+UNION ALL
+SELECT 'track' AS table_name, COUNT(*) AS row_count FROM public.track
+UNION ALL
+SELECT 'conference_session' AS table_name, COUNT(*) AS row_count FROM public.conference_session
+UNION ALL
+SELECT 'paper' AS table_name, COUNT(*) AS row_count FROM public.paper
+UNION ALL
+SELECT 'paper_keyword' AS table_name, COUNT(*) AS row_count FROM public.paper_keyword
+UNION ALL
+SELECT 'paper_author' AS table_name, COUNT(*) AS row_count FROM public.paper_author
+UNION ALL
+SELECT 'paper_version' AS table_name, COUNT(*) AS row_count FROM public.paper_version
+UNION ALL
+SELECT 'review' AS table_name, COUNT(*) AS row_count FROM public.review
+ORDER BY table_name;
+table_name | row_count
+app_user | 12
+author | 8
+author_research_area | 10
+conference | 3
+conference_host | 4
+conference_reviewer | 11
+conference_session | 4
+paper | 9
+paper_author | 16
+paper_keyword | 13
+paper_version | 13
+review | 13
+reviewer | 7
+reviewer_expertise | 9
+track | 5
+Rows returned 15
+Rolled back.
+
+Task 4.2 - Delete empty sessions in Astana
+Before
+
+SELECT c.conference_id, c.city, s.session_id, s.title,
+       COUNT(p.paper_id) AS paper_count
+FROM conference AS c
+LEFT JOIN conference_session AS s ON s.conference_id = c.conference_id
+LEFT JOIN paper AS p ON p.session_id = s.session_id
+GROUP BY c.conference_id, s.session_id
+ORDER BY c.conference_id, s.session_id
+conference_id | city | session_id | title | paper_count
+1 | Astana | 1 | Data-Intensive Systems | 2
+1 | Astana | 2 | Open Discussion | 0
+2 | Almaty | 3 | Tooling Roundtable | 0
+2 | Almaty | 4 | Operational Data Platforms | 1
+3 | Karaganda | NULL | NULL | 0
+Rows returned 5
+
+Mutation and affected rows
+
+DELETE FROM conference_session AS s
+USING conference AS c
+WHERE s.conference_id = c.conference_id AND c.city = :city
+  AND NOT EXISTS (SELECT FROM paper AS p WHERE p.session_id = s.session_id)
+RETURNING s.session_id, s.title, c.conference_id, c.city
+Parameters {'city': 'Astana'}
+session_id | title | conference_id | city
+2 | Open Discussion | 1 | Astana
+Rows returned 1
+
+After
+
+SELECT c.conference_id, c.city, s.session_id, s.title,
+       COUNT(p.paper_id) AS paper_count
+FROM conference AS c
+LEFT JOIN conference_session AS s ON s.conference_id = c.conference_id
+LEFT JOIN paper AS p ON p.session_id = s.session_id
+GROUP BY c.conference_id, s.session_id
+ORDER BY c.conference_id, s.session_id
+conference_id | city | session_id | title | paper_count
+1 | Astana | 1 | Data-Intensive Systems | 2
+2 | Almaty | 3 | Tooling Roundtable | 0
+2 | Almaty | 4 | Operational Data Platforms | 1
+3 | Karaganda | NULL | NULL | 0
+Rows returned 4
+Rolled back.
+
+Task 5.1 - Accepted papers and their corresponding authors
+
+SELECT p.paper_id, p.title,
+       u.given_name || ' ' || u.surname AS corresponding_author_name,
+       u.email AS corresponding_author_email, t.name AS track_name,
+       c.conference_id, c.acronym AS conference_acronym
+FROM paper AS p
+JOIN paper_author AS pa ON pa.paper_id = p.paper_id AND pa.is_corresponding
+JOIN app_user AS u ON u.user_id = pa.author_id
+JOIN track AS t ON t.track_id = p.track_id
+JOIN conference AS c ON c.conference_id = t.conference_id
+WHERE p.status = :status
+ORDER BY p.paper_id
+Parameters {'status': 'accepted'}
+paper_id | title | corresponding_author_name | corresponding_author_email | track_name | conference_id | conference_acronym
+1 | Adaptive Index Selection for Streaming Queries | Arman Armanov | arman.armanov@example.com | Storage and Query Processing | 1 | QDS
+3 | Lock-Aware Query Scheduling | Amina Aminova | amina.aminova@example.com | Storage and Query Processing | 1 | QDS
+7 | Auditable Imports for Municipal Datasets | Mira Ospanova | mira.ospanova@example.com | Applied Databases | 2 | ACF
+8 | Reproducible Feature Pipelines on Edge Devices | Asel Seitova | asel.seitova@example.com | Learning Systems | 1 | QDS
+Rows returned 4
+
+Task 5.2 - Find machine learning in abstracts
+
+SELECT paper_id, title
+FROM paper
+WHERE abstract ILIKE :abstract_pattern
+ORDER BY paper_id
+Parameters {'abstract_pattern': '%machine learning%'}
+paper_id | title
+1 | Adaptive Index Selection for Streaming Queries
+Rows returned 1
+
+Task 5.3 - Versions of the selected paper
+
+SELECT version_no, file_location, uploaded_at
+FROM paper_version
+WHERE paper_id = :paper_id
+ORDER BY version_no DESC
+Parameters {'paper_id': 1}
+version_no | file_location | uploaded_at
+5 | papers/1/v5.pdf | 2026-11-10 10:00:00+05:00
+3 | papers/1/v3.pdf | 2026-10-15 16:20:00+05:00
+1 | papers/1/v1.pdf | 2026-10-02 09:00:00+05:00
+Rows returned 3
+
+Task 5.4 - Reviewers in the selected conference pool
+
+SELECT r.reviewer_id, u.given_name || ' ' || u.surname AS full_name, u.email
+FROM conference_reviewer AS cr
+JOIN reviewer AS r ON r.reviewer_id = cr.reviewer_id
+JOIN app_user AS u ON u.user_id = r.reviewer_id
+WHERE cr.conference_id = :conference_id AND r.years_experience >= :minimum_years
+  AND EXISTS (
+      SELECT FROM reviewer_expertise AS re
+      WHERE re.reviewer_id = r.reviewer_id AND re.area_label = :expertise
+  )
+ORDER BY r.reviewer_id
+Parameters {'conference_id': 1, 'minimum_years': 3, 'expertise': 'Databases'}
+reviewer_id | full_name | email
+1 | Arman Armanov | arman.armanov@example.com
+9 | Aigerim Iskakova | aigerim.iskakova@example.com
+Rows returned 2
+
+Task 6.1 - Distinct papers and authors per track
+
+SELECT t.track_id, t.name AS track_name, t.conference_id,
+       COUNT(DISTINCT p.paper_id) AS paper_count,
+       COUNT(DISTINCT pa.author_id) AS author_count
+FROM track AS t
+LEFT JOIN paper AS p ON p.track_id = t.track_id
+LEFT JOIN paper_author AS pa ON pa.paper_id = p.paper_id
+GROUP BY t.track_id
+ORDER BY t.track_id
+track_id | track_name | conference_id | paper_count | author_count
+1 | Storage and Query Processing | 1 | 4 | 5
+2 | Learning Systems | 1 | 3 | 5
+3 | Data Governance | 1 | 0 | 0
+4 | Applied Databases | 2 | 4 | 4
+5 | Reliable Software | 3 | 0 | 0
+Rows returned 5
+
+Task 6.2 - Completed reviews and average score per reviewer
+
+SELECT r.reviewer_id, u.given_name || ' ' || u.surname AS full_name,
+       COUNT(rv.review_id) AS review_count, AVG(rv.overall_score) AS average_score
+FROM reviewer AS r
+JOIN app_user AS u ON u.user_id = r.reviewer_id
+LEFT JOIN review AS rv ON rv.reviewer_id = r.reviewer_id
+GROUP BY r.reviewer_id, u.user_id
+ORDER BY r.reviewer_id
+reviewer_id | full_name | review_count | average_score
+1 | Arman Armanov | 4 | 3.5000000000000000
+3 | Daniyar Sadykov | 2 | 3.0000000000000000
+7 | Sara Yermekova | 4 | 4.2500000000000000
+8 | Nurlan Ilyasov | 3 | 3.3333333333333333
+9 | Aigerim Iskakova | 3 | 3.3333333333333333
+10 | Ilyas Omarov | 0 | NULL
+12 | Rustam Tolegenov | 1 | 4.0000000000000000
+Rows returned 7
+
+Task 6.3 - Papers, accepted papers and average review score per conference
+
+WITH paper_counts AS (
+    SELECT t.conference_id, COUNT(*) AS paper_count,
+           COUNT(*) FILTER (WHERE p.status = :accepted_status) AS accepted_count
+    FROM track AS t
+    JOIN paper AS p ON p.track_id = t.track_id
+    GROUP BY t.conference_id
+), review_scores AS (
+    SELECT t.conference_id, AVG(rv.overall_score) AS average_score
+    FROM track AS t
+    JOIN paper AS p ON p.track_id = t.track_id
+    JOIN review AS rv ON rv.paper_id = p.paper_id
+    GROUP BY t.conference_id
+)
+SELECT c.conference_id, c.acronym,
+       COALESCE(pc.paper_count, 0) AS paper_count,
+       COALESCE(pc.accepted_count, 0) AS accepted_count,
+       rs.average_score
+FROM conference AS c
+LEFT JOIN paper_counts AS pc ON pc.conference_id = c.conference_id
+LEFT JOIN review_scores AS rs ON rs.conference_id = c.conference_id
+ORDER BY c.conference_id
+Parameters {'accepted_status': 'accepted'}
+conference_id | acronym | paper_count | accepted_count | average_score
+1 | QDS | 7 | 3 | 3.6153846153846154
+2 | ACF | 4 | 1 | 3.5000000000000000
+3 | WRS | 0 | 0 | NULL
+Rows returned 3
+
+Task 6.4 - Reviewers with above-average review counts
+
+WITH reviewer_counts AS (
+    SELECT r.reviewer_id, COUNT(rv.review_id) AS review_count
+    FROM reviewer AS r
+    LEFT JOIN review AS rv ON rv.reviewer_id = r.reviewer_id
+    GROUP BY r.reviewer_id
+), overall AS (
+    SELECT AVG(review_count) AS average_review_count
+    FROM reviewer_counts
+)
+SELECT rc.reviewer_id, u.given_name || ' ' || u.surname AS full_name,
+       rc.review_count, o.average_review_count
+FROM reviewer_counts AS rc
+JOIN app_user AS u ON u.user_id = rc.reviewer_id
+CROSS JOIN overall AS o
+WHERE rc.review_count > o.average_review_count
+ORDER BY rc.reviewer_id
+reviewer_id | full_name | review_count | average_review_count
+1 | Arman Armanov | 4 | 2.4285714285714286
+7 | Sara Yermekova | 4 | 2.4285714285714286
+8 | Nurlan Ilyasov | 3 | 2.4285714285714286
+9 | Aigerim Iskakova | 3 | 2.4285714285714286
+Rows returned 4
+
+Task 7 - Paper acceptance rate per conference
+
+WITH decision_counts AS (
+    SELECT c.conference_id, c.acronym,
+           COUNT(*) FILTER (WHERE p.status = :accepted_status) AS accepted_count,
+           COUNT(*) FILTER (WHERE p.status = :rejected_status) AS rejected_count
+    FROM conference AS c
+    LEFT JOIN track AS t ON t.conference_id = c.conference_id
+    LEFT JOIN paper AS p ON p.track_id = t.track_id
+    GROUP BY c.conference_id
+)
+SELECT conference_id, acronym, accepted_count, rejected_count,
+       ROUND(100.0 * accepted_count / NULLIF(accepted_count + rejected_count, 0), 2)
+           AS acceptance_rate_percent
+FROM decision_counts
+ORDER BY conference_id
+Parameters {'accepted_status': 'accepted', 'rejected_status': 'rejected'}
+conference_id | acronym | accepted_count | rejected_count | acceptance_rate_percent
+1 | QDS | 3 | 1 | 75.00
+2 | ACF | 1 | 1 | 50.00
+3 | WRS | 0 | 0 | NULL
+Rows returned 3
+
+Task 8 - Accepted paper schedule
+
+SELECT paper_id, paper_title, conference_id, conference_acronym, track_name,
+       session_id, session_title, session_date, start_time, end_time, room_label,
+       chair_name, corresponding_author_name, corresponding_author_email
+FROM accepted_paper_schedule
+ORDER BY conference_id, session_date, start_time, session_id, paper_id
+paper_id | paper_title | conference_id | conference_acronym | track_name | session_id | session_title | session_date | start_time | end_time | room_label | chair_name | corresponding_author_name | corresponding_author_email
+1 | Adaptive Index Selection for Streaming Queries | 1 | QDS | Storage and Query Processing | 1 | Data-Intensive Systems | 2026-11-20 | 09:00:00 | 10:30:00 | Hall A | Aigerim Iskakova | Arman Armanov | arman.armanov@example.com
+8 | Reproducible Feature Pipelines on Edge Devices | 1 | QDS | Learning Systems | 1 | Data-Intensive Systems | 2026-11-20 | 09:00:00 | 10:30:00 | Hall A | Aigerim Iskakova | Asel Seitova | asel.seitova@example.com
+7 | Auditable Imports for Municipal Datasets | 2 | ACF | Applied Databases | 4 | Operational Data Platforms | 2026-11-23 | 10:00:00 | 11:30:00 | Room 1 | Rustam Tolegenov | Mira Ospanova | mira.ospanova@example.com
+Rows returned 3
