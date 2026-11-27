@@ -40,13 +40,13 @@ Deleting a conference with no tracks or sessions removes its host and reviewer-p
 | Rule | Enforcement |
 | --- | --- |
 | Reviewers cannot review a paper they authored. | Required application check on review saves and authorship changes. |
-| A scheduled paper is accepted and belongs to a track in the session's conference. | Required application check on assignments and changes to paper status, track or session conference. The application will reject invalid changes. |
+| A scheduled paper is accepted and belongs to a track in the session's conference. | Required application check on assignments and changes to paper status, track or session conference. The application rejects invalid changes (HTTP 422). |
 | Track coordinators and session chairs belong to their conference's reviewer pool. | PostgreSQL enforces both rules through composite foreign keys. |
-| Every paper has exactly one corresponding author. | PostgreSQL enforces the upper bound. The paper workflow will require a corresponding author. |
-| Every user has at least one author or reviewer role. | The user workflow will enforce this rule. |
-| Every paper has at least one author, keyword and version. | The paper workflow will enforce these rules. |
-| Every author has a research area and every reviewer has an expertise area. | The user workflow will enforce these rules. |
-| Every conference has at least one host institution and at least one reviewer in its pool. | The seed data must satisfy both rules. Conference hosts and reviewer pools are seeded lookups. |
+| Every paper has exactly one corresponding author. | PostgreSQL enforces the upper bound (partial unique index). The paper API requires exactly one corresponding author. |
+| Every user has at least one author or reviewer role. | Enforced: the user API rejects a user with neither profile. |
+| Every paper has at least one author, keyword and version. | Enforced: the paper API requires at least one author and keyword, an initial version, and refuses to delete the last version. |
+| Every author has a research area and every reviewer has an expertise area. | Enforced: the user API requires at least one research or expertise label per profile. |
+| Every conference has at least one host institution and at least one reviewer in its pool. | Not enforced automatically; the seed data satisfies both. Hosts and pools are read-only seeded lookups. |
 
 ## Changes from Assignment 1
 

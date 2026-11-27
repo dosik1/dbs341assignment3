@@ -1,5 +1,57 @@
 # Research Conference and Paper Review Management System
 
+Application URL, Swagger UI and video link: see `links.txt`. No demo account is needed (the assignment does not require authentication).
+
+## Archive contents
+
+| Path | Contents |
+| --- | --- |
+| `sql/assignment3_dump.sql` | Plain `pg_dump` export of the schema, constraints, `accepted_paper_schedule` view and seed data |
+| `sql/schema.sql`, `sql/views.sql`, `sql/seed.sql` | Creation script, view and seed data used by the Python bootstrap |
+| `sql/negative_tests.sql`, `sql/validate_seed.sql` | Constraint rejection tests and seed coverage checks |
+| `part2/` | Part 2 Python/SQLAlchemy programs and their captured console output (`bootstrap_output.txt`, `output.txt`) |
+| `webapp/` | FastAPI application (Part 3), its admin page (`webapp/static/index.html`, served at `/`) and its tests |
+| `docs/schema_doc.md` | Keys, references, deletion actions, constraints, business rules, assumptions, query parameters |
+| `docs/demo_steps.md` | Swagger CRUD and rejection demonstration |
+| `PRODUCT.md`, `DESIGN.md` | Product notes and the admin page's design system (colours, type, components) |
+
+## Software versions
+
+| Software | Version |
+| --- | --- |
+| PostgreSQL | 18 (local testing and dump); Supabase-managed PostgreSQL for the deployment |
+| Python | 3.12 (local), 3.14 (Render) |
+| SQLAlchemy | 2.0.58 |
+| psycopg | 3.3.9 |
+| FastAPI | 0.165.0 |
+| Uvicorn | 0.54.0 |
+
+Hosting: Render free web service (app) and Supabase free project (persistent PostgreSQL).
+
+## Restore from the SQL dump
+
+Create an empty database and load the dump with `psql` (no Python needed):
+
+```sh
+createdb assignment3
+psql -X --set=ON_ERROR_STOP=1 -d assignment3 -f sql/assignment3_dump.sql
+```
+
+The alternative below rebuilds the same database through Python and SQLAlchemy (Part 2 Tasks 1 and 2).
+
+## Required checks
+
+| Check | Where | Result on violation |
+| --- | --- | --- |
+| Self-review | `webapp/rules.py` `check_no_self_review` on review create/update; `check_authors_change` when a paper's authors change | HTTP 422, code `self_review`, transaction rolled back |
+| Session assignment | `webapp/rules.py` `check_session_assignment` on paper create/update and session assignment (status must be `accepted`, track and session in the same conference); `check_session_conference_change` when a session's conference changes | HTTP 422, code `invalid_session_assignment`, change rejected |
+
+Database constraints (PK, FK, NOT NULL, UNIQUE, CHECK) are in `sql/schema.sql`; the API reports a violation as a JSON error with a readable message (for example, duplicate email or score outside 1 to 5) instead of a server error. Each API request that changes several tables runs in one transaction.
+
+## Schema, optional business rules, assumptions and query parameters
+
+See [docs/schema_doc.md](docs/schema_doc.md): primary keys, foreign keys and deletion actions per table, column constraints and design assumptions, which optional business rules are enforced (and how), material changes from Assignment 1, and the parameter values with expected results for every Part 2 task.
+
 ## Restore the initial dataset
 
 Use a dedicated PostgreSQL database for this assignment. The command below replaces the assignment's 15 tables, their data and the `accepted_paper_schedule` view in `public`. It runs the rebuild in one transaction.
@@ -38,7 +90,7 @@ From `submission/`, start the app with `DATABASE_URL` pointing to the populated 
 python -m uvicorn webapp.main:app
 ```
 
-Open `http://127.0.0.1:8000/docs` for Swagger UI. The `/health` endpoint checks the database connection. Tracks and sessions can be filtered by `conference_id`.
+Open `http://127.0.0.1:8000/` for the admin page. It opens on an Overview: the review pipeline (each stage opens the matching papers), the conference programme as a timetable, conference details and one-click demonstrations of the two required checks. Papers are listed like a proceedings table of contents, grouped by conference and track. Users, Reviews and Sessions are sortable tables. Every section is searchable and has create, edit and delete; the Sessions section also assigns papers to sessions. Failed operations show the API's error message. The page is a single file that calls the same API, with no build step or extra dependency. `http://127.0.0.1:8000/docs` has the Swagger UI for the same API. The `/health` endpoint checks the database connection. Tracks and sessions can be filtered by `conference_id`.
 
 ## Run the web tests
 

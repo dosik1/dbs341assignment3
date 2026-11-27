@@ -1,0 +1,2 @@
+Application (admin page): https://csci341-conference-mepg.onrender.com
+Swagger UI: https://csci341-conference-mepg.onrender.com/docs

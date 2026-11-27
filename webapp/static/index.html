@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConfDesk Admin</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%2313307a'/><rect x='6' y='6' width='20' height='8' fill='%23ffd100'/><path d='M8 19h16M8 24h11' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>">
+<style>
+  /* Proceedings: ink blue owns the rail and actions, proceedings yellow owns the header band. */
+  :root {
+    --ground: #f3f4f7; --surface: #ffffff; --surface-2: #f1f3f8; --text: #121933; --muted: #535b72; --line: #dfe3ec; --line-strong: #c6ccda;
+    --ink: #13307a; --ink-hover: #0e2560; --ink-soft: #e7ecf8; --ink-text: #13307a;
+    --yellow: #ffd100; --yellow-soft: #fff5c2; --on-yellow: #13307a; --on-yellow-muted: #34497f;
+    --band: var(--yellow); --band-text: var(--on-yellow); --band-muted: var(--on-yellow-muted);
+    --primary: var(--ink); --primary-hover: var(--ink-hover); --on-primary: #ffffff;
+    --rail: #13307a; --rail-text: #c8d3f2; --rail-strong: #ffffff; --rail-hover: #1d3d8f; --rail-line: #24449a;
+    --ok: #0d7350; --ok-soft: #dff3ea; --bad: #b42d29; --bad-soft: #fbe8e7; --warn: #8c5208; --warn-soft: #fbefd9;
+    --info: #1f55b0; --info-soft: #e4ecfa; --gray: #525a6b; --gray-soft: #e9ebf0;
+    --shadow: 0 1px 2px rgba(18, 25, 51, .06), 0 3px 8px rgba(18, 25, 51, .05);
+    --shadow-lg: 0 14px 36px rgba(18, 25, 51, .2), 0 2px 6px rgba(18, 25, 51, .08);
+    --r-sm: 4px; --r: 6px;
+    --fs-xs: 12px; --fs-sm: 13px; --fs: 14px; --fs-md: 16px; --fs-lg: 19px; --fs-xl: 26px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0b1022; --surface: #111831; --surface-2: #172040; --text: #e6eaf6; --muted: #a2abc6; --line: #232e52; --line-strong: #34416c;
+      --ink: #9fb5ff; --ink-hover: #b8c8ff; --ink-soft: #1c2a57; --ink-text: #aebfff;
+      --band: #13307a; --band-text: #ffffff; --band-muted: #c8d3f2;
+      --primary: var(--yellow); --primary-hover: #ffdd40; --on-primary: #13307a;
+      --rail: #0a1638; --rail-text: #b4c0e6; --rail-hover: #142a66; --rail-line: #1a2d63;
+      --ok: #4fcf9c; --ok-soft: #10302a; --bad: #ff8984; --bad-soft: #3a1c22; --warn: #f2b35a; --warn-soft: #33260e;
+      --info: #85aefc; --info-soft: #162646; --gray: #a8b0c2; --gray-soft: #232a3c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4); --shadow-lg: 0 16px 40px rgba(0, 0, 0, .6);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--text); }
+  body { font: var(--fs)/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; caret-color: var(--ink); scrollbar-color: var(--line-strong) transparent; }
+  ::selection { background: var(--yellow); color: #13307a; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  a { color: var(--ink-text); text-underline-offset: 3px; }
+  td, .num, .stage-count, .toc-no { font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  svg.i { width: 18px; height: 18px; flex: none; }
+  svg.i-sm { width: 15px; height: 15px; flex: none; }
+  .byline { text-transform: uppercase; letter-spacing: .07em; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+
+  /* Shell */
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .rail { background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 22px 18px 20px; color: var(--rail-strong); font-weight: 700; font-size: var(--fs-md); letter-spacing: -.01em; }
+  .brand-mark { width: 30px; height: 30px; flex: none; }
+  .brand small { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--rail-text); letter-spacing: 0; }
+  #nav { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer; text-align: left; color: var(--rail-text); font-weight: 500; transition: background-color .15s ease-out, color .15s ease-out; }
+  .nav-btn:hover { background: var(--rail-hover); color: var(--rail-strong); }
+  .nav-btn[aria-current="page"] { background: var(--yellow); color: #13307a; font-weight: 650; }
+  .nav-btn:focus-visible { outline-color: var(--yellow); }
+  .nav-count { margin-left: auto; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: .8; }
+  .rail-foot { margin-top: auto; padding: 14px 18px 18px; border-top: 1px solid var(--rail-line); font-size: var(--fs-xs); display: grid; gap: 6px; }
+  .rail-foot a { color: var(--rail-text); }
+  .rail-foot a:hover { color: var(--rail-strong); }
+  main { min-width: 0; }
+  .band { background: var(--band); color: var(--band-text); padding: 26px 32px 22px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; }
+  .band h1 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; line-height: 1.15; }
+  .band p { margin: 5px 0 0; color: var(--band-muted); }
+  .band-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .band input { border-color: transparent; background: rgba(255, 255, 255, .92); color: #121933; }
+  @media (prefers-color-scheme: dark) { .band input { background: rgba(255, 255, 255, .1); color: #fff; } .band input::placeholder { color: var(--band-muted); } }
+  .band .btn:not(.btn-primary) { border-color: transparent; background: rgba(255, 255, 255, .6); color: #13307a; }
+  .band .btn:not(.btn-primary):hover { background: rgba(255, 255, 255, .92); }
+  @media (prefers-color-scheme: dark) { .band .btn:not(.btn-primary) { background: rgba(255, 255, 255, .12); color: #fff; } .band .btn:not(.btn-primary):hover { background: rgba(255, 255, 255, .2); } }
+  .content { padding: 24px 32px 56px; max-width: 1360px; }
+  .search { position: relative; }
+  .search input { padding-left: 32px; width: 250px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--band-muted); pointer-events: none; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .rail { position: sticky; top: 0; z-index: 5; height: auto; flex-direction: row; align-items: center; overflow-x: auto; }
+    .brand { padding: 10px 12px; }
+    .brand small, .rail-foot, .nav-count { display: none; }
+    #nav { flex-direction: row; padding: 6px 8px 6px 0; }
+    .nav-btn { width: auto; white-space: nowrap; }
+    .band { padding: 20px 16px 16px; }
+    .content { padding: 16px 16px 40px; }
+    .band-actions, .search, .search input { width: 100%; }
+  }
+
+  /* Controls */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; white-space: nowrap; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .btn-danger:hover { background: var(--bad); filter: brightness(1.08); }
+  .btn-sm { min-height: 30px; padding: 4px 11px; font-size: var(--fs-sm); }
+  .icon-btn { border: 0; background: none; width: 32px; height: 32px; border-radius: var(--r-sm); cursor: pointer; color: var(--muted); display: inline-grid; place-items: center; transition: background-color .15s ease-out, color .15s ease-out; }
+  .icon-btn:hover { background: var(--ink-soft); color: var(--ink-text); }
+  .icon-btn.danger:hover { color: var(--bad); background: var(--bad-soft); }
+  input, select, textarea { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); transition: border-color .15s ease-out, box-shadow .15s ease-out; }
+  input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--ink-soft); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .9; }
+  textarea { resize: vertical; }
+  input[type=checkbox], input[type=radio] { width: 16px; height: 16px; min-height: 0; accent-color: var(--ink); }
+
+  /* Panels and tables */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 0; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  th button { all: unset; display: flex; align-items: center; gap: 4px; width: 100%; box-sizing: border-box; padding: 11px 16px 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-text); cursor: pointer; }
+  th button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  th .sort { opacity: 0; transition: opacity .15s ease-out; } th button:hover .sort, th[aria-sort] .sort { opacity: 1; }
+  th[aria-sort="descending"] .sort { transform: rotate(180deg); }
+  th.actions-col { width: 1%; }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  [data-row] { cursor: pointer; transition: background-color .12s ease-out; }
+  [data-row]:hover { background: var(--surface-2); }
+  td.actions { text-align: right; white-space: nowrap; }
+  .strong { font-weight: 600; }
+  .sub { color: var(--muted); font-size: var(--fs-sm); }
+  .person { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 11px; letter-spacing: .03em; flex: none; background: var(--ink-soft); color: var(--ink-text); }
+  .empty { padding: 44px 16px; text-align: center; color: var(--muted); }
+  .empty strong { display: block; color: var(--text); font-size: var(--fs-md); margin-bottom: 4px; }
+  .skeleton { height: 12px; border-radius: 3px; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .s-submitted { background: var(--info-soft); color: var(--info); }
+  .s-under-review { background: var(--warn-soft); color: var(--warn); }
+  .s-accepted, .r-accept { background: var(--ok-soft); color: var(--ok); }
+  .s-rejected, .r-reject { background: var(--bad-soft); color: var(--bad); }
+  .s-withdrawn { background: var(--gray-soft); color: var(--gray); }
+  .role { background: var(--ink-soft); color: var(--ink-text); }
+  .role.reviewer { background: var(--yellow-soft); color: #5c4700; }
+  @media (prefers-color-scheme: dark) { .role.reviewer { background: #3a3000; color: var(--yellow); } }
+  .tag { display: inline-block; padding: 0 7px; border-radius: 3px; background: var(--surface-2); color: var(--muted); font-size: var(--fs-xs); line-height: 20px; margin: 4px 4px 0 0; }
+  .score { display: inline-flex; gap: 3px; vertical-align: -1px; margin-right: 6px; }
+  .score i { width: 8px; height: 8px; border-radius: 1px; background: var(--line-strong); }
+  .score i.on { background: var(--ink); }
+  .meta { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Signature: papers as a proceedings table of contents */
+  .toc { padding: 6px 0 10px; }
+  .toc-part { padding: 18px 22px 6px; }
+  .toc-part + .toc-part { border-top: 1px solid var(--line); }
+  .toc-part-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+  .toc-code { grid-row: span 2; align-self: center; background: var(--yellow); color: #13307a; font-weight: 800; font-size: var(--fs-sm); letter-spacing: .06em; padding: 6px 9px; border-radius: 3px; }
+  .toc-part-head h2 { margin: 0; font-size: var(--fs-lg); letter-spacing: -.01em; }
+  .toc-track { margin: 20px 0 4px; display: flex; align-items: baseline; gap: 10px; }
+  .toc-track h3 { margin: 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-text); }
+  .toc-list { list-style: none; margin: 0; padding: 0; }
+  .toc-entry { display: grid; grid-template-columns: minmax(0, 1fr) 196px; gap: 4px 16px; padding: 12px 10px; margin: 0 -10px; border-radius: var(--r-sm); }
+  .toc-entry + .toc-entry { border-top: 1px solid var(--line); }
+  .toc-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .toc-title { font-weight: 650; font-size: 15px; }
+  .leader { flex: 1; min-width: 28px; border-bottom: 2px dotted var(--line-strong); transform: translateY(-4px); }
+  .toc-no { font-weight: 700; color: var(--ink-text); }
+  .toc-side { grid-row: span 3; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .toc-side .badge { margin-right: 8px; }
+  .toc-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: var(--fs-sm); color: var(--muted); }
+  .toc-empty { padding: 10px 0 4px; color: var(--muted); font-size: var(--fs-sm); font-style: italic; }
+  @media (max-width: 640px) { .toc-part { padding: 14px 14px 4px; } .toc-entry { grid-template-columns: 1fr; } .toc-side { grid-row: auto; order: 5; justify-content: flex-start; flex-wrap: wrap; } }
+
+  /* Overview */
+  .pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .8fr); margin-bottom: 20px; overflow: hidden; }
+  .stage { all: unset; box-sizing: border-box; position: relative; padding: 15px 18px 15px 26px; cursor: pointer; border-right: 1px solid var(--line); transition: background-color .15s ease-out; }
+  .stage:first-child { padding-left: 18px; }
+  .stage:hover { background: var(--surface-2); }
+  .stage:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .stage + .stage:not(.aside)::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); transform: translateY(-50%) rotate(45deg); }
+  .stage.aside { border-right: 0; background: var(--surface-2); }
+  .stage-name { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .stage-name i { width: 8px; height: 8px; border-radius: 50%; }
+  .stage-count { font-size: 24px; font-weight: 750; margin-top: 2px; color: var(--ink-text); letter-spacing: -.02em; }
+  .stage-note { font-size: var(--fs-xs); color: var(--muted); }
+  @media (max-width: 980px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stage { border-bottom: 1px solid var(--line); padding-left: 18px; } .stage::before { display: none; } .stage.aside { grid-column: 1 / -1; } }
+  .overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+  .overview > .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  @media (max-width: 1100px) { .overview { grid-template-columns: 1fr; } }
+  .panel-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 18px 10px; margin: 0 18px; padding-left: 0; padding-right: 0; border-bottom: 2px solid var(--ink); }
+  .panel-head h2 { margin: 0; font-size: var(--fs-md); }
+  .panel-head .sub { margin-left: auto; }
+  .panel-body { padding: 12px 18px 18px; }
+  .programme { padding: 0 0 6px; }
+  .prog-conf { padding: 14px 18px 4px; display: flex; align-items: baseline; gap: 10px; }
+  .prog-conf + .prog-day { margin-top: 0; }
+  .prog-conf b { font-size: var(--fs-xs); letter-spacing: .08em; background: var(--yellow); color: #13307a; padding: 2px 6px; border-radius: 3px; }
+  .prog-day { display: grid; grid-template-columns: 92px minmax(0, 1fr); }
+  .prog-date { padding: 10px 0 10px 18px; font-size: var(--fs-sm); font-weight: 650; }
+  .prog-date span { display: block; font-weight: 400; color: var(--muted); font-size: var(--fs-xs); }
+  .prog-sessions { border-left: 1px solid var(--line); }
+  .prog-session { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 14px; padding: 10px 18px 10px 14px; }
+  .prog-session + .prog-session { border-top: 1px dashed var(--line); }
+  .prog-time { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 1px; }
+  .prog-time b { color: var(--text); font-weight: 650; }
+  .prog-title { font-weight: 650; }
+  .talks { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+  .talks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); font-size: var(--fs-sm); }
+  .talks li span { color: var(--ink-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .talks .none { display: block; color: var(--muted); font-style: italic; }
+  @media (max-width: 560px) { .prog-day, .prog-session { grid-template-columns: 1fr; } .prog-sessions { border-left: 0; } .prog-date { padding-bottom: 0; } }
+  .conf { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .conf:first-child { border-top: 0; padding-top: 4px; }
+  .conf-code { height: 52px; border-radius: 3px; background: var(--yellow); color: #13307a; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-sm); letter-spacing: .05em; }
+  .conf-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
+  .check { padding: 12px 0; border-top: 1px solid var(--line); }
+  .check:first-child { border-top: 0; padding-top: 4px; }
+  .check-head { display: flex; align-items: flex-start; gap: 12px; }
+  .check-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+  .check-head .btn { margin-left: auto; }
+  .check-result { margin-top: 10px; padding: 9px 12px; border-radius: var(--r-sm); font-size: var(--fs-sm); display: none; gap: 8px; align-items: flex-start; }
+  .check-result.show { display: flex; }
+  .check-result.bad { background: var(--bad-soft); color: var(--bad); }
+  .check-result.ok { background: var(--ok-soft); color: var(--ok); }
+  .check-result code { font-size: var(--fs-xs); opacity: .85; }
+
+  /* Edit panel */
+  dialog { border: 0; padding: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+  dialog::backdrop { background: rgba(10, 18, 45, .45); }
+  #drawer { margin: 0 0 0 auto; width: min(580px, 100vw); height: 100vh; max-height: 100vh; max-width: 100vw; }
+  #drawer[open] { display: flex; animation: slide .22s cubic-bezier(.16, 1, .3, 1); }
+  @keyframes slide { from { transform: translateX(32px); } }
+  #drawer form { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+  .drawer-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px; background: var(--band); color: var(--band-text); }
+  .drawer-head h2 { margin: 0; font-size: var(--fs-lg); }
+  .drawer-head .tag { background: rgba(255, 255, 255, .55); color: inherit; margin: 0; }
+  .drawer-head .icon-btn { margin-left: auto; color: inherit; }
+  .drawer-head .icon-btn:hover { background: rgba(255, 255, 255, .45); color: inherit; }
+  .drawer-body { padding: 20px 20px 24px; overflow-y: auto; flex: 1; }
+  .drawer-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field > span { font-weight: 600; font-size: var(--fs-sm); }
+  .field small { color: var(--muted); font-size: var(--fs-xs); }
+  @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } }
+  .section { margin-top: 26px; }
+  .section h3 { margin: 0 0 3px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-text); padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+  .section > p { margin: 8px 0 12px; color: var(--muted); font-size: var(--fs-sm); }
+  .role-box { border: 1px solid var(--line-strong); border-radius: var(--r); margin-top: 10px; transition: border-color .15s ease-out, background-color .15s ease-out; }
+  .role-box.on { border-color: var(--ink); background: color-mix(in srgb, var(--ink-soft) 55%, transparent); }
+  .role-box > label { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-weight: 600; cursor: pointer; }
+  .role-box .fields { padding: 0 14px 14px; }
+  .role-box:not(.on) .fields { display: none; }
+  .author-row, .author-head { display: grid; grid-template-columns: minmax(0, 1fr) 68px auto 32px; gap: 8px; align-items: center; }
+  .author-row { margin-bottom: 8px; }
+  .author-row label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; cursor: pointer; }
+  .author-head { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .versions { border: 1px solid var(--line); border-radius: var(--r); }
+  .version { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .version:first-child { border-top: 0; }
+  .version .vno { font-weight: 750; width: 30px; color: var(--ink-text); font-variant-numeric: tabular-nums; }
+  .version .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .version.editing { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+  .version.editing .edit-fields { display: grid; gap: 6px; }
+  .version.editing .edit-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .current { font-size: 11px; font-weight: 700; color: #13307a; background: var(--yellow); padding: 1px 7px; border-radius: 3px; margin-left: 6px; }
+  .add-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+  @media (max-width: 520px) { .add-row { grid-template-columns: 1fr; } .author-row, .author-head { grid-template-columns: 1fr 64px 32px; } .author-row label { grid-column: 1 / -1; order: 4; } .author-head span:nth-child(3) { display: none; } }
+  #confirm { width: min(420px, calc(100vw - 32px)); border-radius: var(--r); overflow: hidden; }
+  #confirm .c-body { padding: 22px 22px 4px; }
+  #confirm h2 { margin: 0 0 6px; font-size: var(--fs-lg); }
+  #confirm p { margin: 0; color: var(--muted); }
+  #confirm .c-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 18px 22px; }
+
+  /* Notifications */
+  #toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; width: min(400px, calc(100vw - 32px)); }
+  .toast { display: grid; grid-template-columns: 20px minmax(0, 1fr) 32px; gap: 10px; align-items: start; padding: 12px 8px 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg); animation: rise .2s cubic-bezier(.16, 1, .3, 1); }
+  .toast > svg { margin-top: 1px; color: var(--ok); }
+  .toast.error { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .toast.error > svg { color: var(--bad); }
+  .toast .t-title { font-weight: 650; }
+  .toast .t-text { color: var(--muted); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .toast.error .t-text { color: var(--text); }
+  .toast .icon-btn { margin-top: -6px; }
+  @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#ffd100"/><rect x="6" y="7" width="20" height="3" fill="#13307a"/><path d="M6 16h20M6 21h20M6 26h12" stroke="#13307a" stroke-width="2"/></svg>
+      <div>ConfDesk<small>Conference &amp; review admin</small></div></div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="rail-foot"><span>CSCI 341 · Assignment 3</span><a href="/docs">API documentation</a></div>
+  </aside>
+  <main>
+    <header class="band">
+      <div><h1 id="page-title">Overview</h1><p id="page-sub">Loading…</p></div>
+      <div class="band-actions" id="head-actions"></div>
+    </header>
+    <section class="content" id="content" aria-busy="true">
+      <div class="panel" style="padding:18px;display:grid;gap:14px">
+        <div class="skeleton" style="width:40%"></div><div class="skeleton"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:70%"></div>
+        <p class="sub" style="margin:4px 0 0">Waking the server can take up to a minute on the free plan.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-title"></dialog>
+<dialog id="confirm" aria-labelledby="confirm-title"></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ---------- Helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const list = s => s.split(",").map(x => x.trim()).filter(Boolean);
+const orNull = v => (v === "" || v == null ? null : v);
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtDay = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" });
+const fmtShort = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fmtTime = t => t ? t.slice(0, 5) : "";
+const plural = (n, w, p = w + "s") => `${n} ${n === 1 ? w : p}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.8 3 2.6 3.5 5.2"/>',
+  papers: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  reviews: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  sessions: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',
+  link: '<path d="M10 14l4-4M8.5 11.5l-2 2a3.5 3.5 0 0 0 5 5l2-2M15.5 12.5l2-2a3.5 3.5 0 0 0-5-5l-2 2"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/>',
+  block: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.1"/>',
+  chevron: '<path d="M7 10l5 5 5-5"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  file: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
+};
+const icon = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const avatar = name => `<div class="avatar" aria-hidden="true">${esc(name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase())}</div>`;
+const STATUSES = ["submitted", "under review", "accepted", "rejected", "withdrawn"];
+const statusBadge = s => `<span class="badge s-${s.replace(" ", "-")}">${esc(s)}</span>`;
+const scoreDots = n => `<span class="score" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+const field = (label, control, { full = false, hint = "" } = {}) =>
+  `<label class="field${full ? " full" : ""}"><span>${label}</span>${control}${hint ? `<small>${hint}</small>` : ""}</label>`;
+const opts = (items, val, label, sel, blank) =>
+  (blank ? `<option value="">${esc(blank)}</option>` : "") +
+  items.map(i => `<option value="${esc(i[val])}" ${String(i[val]) === String(sel ?? "") ? "selected" : ""}>${esc(label(i))}</option>`).join("");
+
+/* ---------- API ---------- */
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method, headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // Validation errors arrive as a list; rule and constraint errors as {error, detail}.
+    const d = data.detail;
+    const text = Array.isArray(d)
+      ? d.map(e => [e.loc.slice(1).join("."), e.msg.replace(/^Value error, /, "")].filter(Boolean).join(": ")).join("\n")
+      : d || res.statusText;
+    const err = new Error(text);
+    err.code = data.error;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+const errText = e => `${e.message}${e.status ? `\n${e.code ? e.code + " · " : ""}HTTP ${e.status}` : ""}`;
+
+/* ---------- Notifications and confirmation ---------- */
+function toast(title, text = "", kind = "ok") {
+  const el = document.createElement("div");
+  el.className = `toast${kind === "error" ? " error" : ""}`;
+  el.setAttribute("role", kind === "error" ? "alert" : "status");
+  el.innerHTML = `${icon(kind === "error" ? "alert" : "check")}<div><div class="t-title">${esc(title)}</div>${text ? `<div class="t-text">${esc(text)}</div>` : ""}</div>
+    <button class="icon-btn" aria-label="Dismiss">${icon("close", "i-sm")}</button>`;
+  el.querySelector("button").onclick = () => el.remove();
+  $("#toasts").append(el);
+  if (kind !== "error") setTimeout(() => el.remove(), 4000);
+}
+function confirmDialog(title, text, actionLabel = "Delete") {
+  const dlg = $("#confirm");
+  dlg.innerHTML = `<div class="c-body"><h2 id="confirm-title">${esc(title)}</h2><p>${esc(text)}</p></div>
+    <div class="c-foot"><button class="btn" value="no">Keep it</button><button class="btn btn-danger" value="yes">${esc(actionLabel)}</button></div>`;
+  return new Promise(resolve => {
+    dlg.querySelectorAll("button").forEach(b => (b.onclick = () => { dlg.close(); resolve(b.value === "yes"); }));
+    dlg.onclose = () => resolve(false);
+    dlg.showModal();
+    dlg.querySelector('[value="no"]').focus();
+  });
+}
+
+/* ---------- Data ---------- */
+let db = null;
+async function loadAll() {
+  const [users, conferences, tracks, sessions, papers, reviews] = await Promise.all(
+    ["/users", "/conferences", "/tracks", "/sessions", "/papers", "/reviews"].map(p => api("GET", p)));
+  db = { users, conferences, tracks, sessions, papers, reviews };
+}
+const userById = id => db.users.find(u => u.user_id === id);
+const fullName = id => { const u = userById(id); return u ? `${u.given_name} ${u.surname}` : `#${id}`; };
+const confById = id => db.conferences.find(c => c.conference_id === id);
+const trackById = id => db.tracks.find(t => t.track_id === id);
+const paperById = id => db.papers.find(p => p.paper_id === id);
+const sessionById = id => db.sessions.find(s => s.session_id === id);
+const trackLabel = t => `${confById(t.conference_id)?.acronym ?? ""} · ${t.name}`;
+const sessionLabel = s => `${confById(s.conference_id)?.acronym ?? ""} · ${s.title} — ${fmtDate(s.session_date)} ${fmtTime(s.start_time)}`;
+const bySchedule = (a, b) => (a.session_date + a.start_time).localeCompare(b.session_date + b.start_time) || a.session_id - b.session_id;
+const rowActions = (v, r) => `<button class="icon-btn" data-edit="${r[v.key]}" aria-label="Edit ${esc(v.label(r))}">${icon("edit", "i-sm")}</button>
+  <button class="icon-btn danger" data-del="${r[v.key]}" aria-label="Delete ${esc(v.label(r))}">${icon("trash", "i-sm")}</button>`;
+
+/* ---------- Views ---------- */
+const views = {};
+
+views.overview = {
+  title: "Overview", icon: "home",
+  sub: () => `${plural(db.papers.length, "paper")}, ${plural(db.reviews.length, "review")} and ${plural(db.users.length, "user")} across ${plural(db.conferences.length, "conference")}.`,
+  render() {
+    const n = s => db.papers.filter(p => p.status === s).length;
+    const accepted = n("accepted"), scheduled = db.papers.filter(p => p.status === "accepted" && p.session_id).length;
+    const stages = [
+      ["submitted", "Submitted", n("submitted"), "awaiting reviewers", "var(--info)"],
+      ["under review", "Under review", n("under review"), "reviews in progress", "var(--warn)"],
+      ["accepted", "Accepted", accepted, `${n("rejected")} rejected`, "var(--ok)"],
+      ["accepted", "Scheduled", scheduled, `${accepted - scheduled} accepted without a session`, "var(--ink)"],
+      ["withdrawn", "Withdrawn", n("withdrawn"), "left the process", "var(--gray)"],
+    ];
+    return `
+      <nav class="panel pipeline" aria-label="Review pipeline">
+        ${stages.map(([q, name, count, note, color], i) => `<button class="stage${i === 4 ? " aside" : ""}" data-filter="${q}" title="Show ${q} papers">
+          <div class="stage-name"><i style="background:${color}"></i>${name}</div>
+          <div class="stage-count">${count}</div><div class="stage-note">${note}</div></button>`).join("")}
+      </nav>
+      <div class="overview">
+        <div class="col">
+          <section class="panel" aria-labelledby="prog-h">
+            <div class="panel-head"><h2 id="prog-h">Programme</h2><span class="sub">${plural(db.sessions.length, "session")} · ${plural(scheduled, "paper")} scheduled</span></div>
+            <div class="programme">${this.programme()}</div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel" aria-labelledby="checks-h">
+            <div class="panel-head"><h2 id="checks-h">Required checks</h2></div>
+            <div class="panel-body">
+              <div class="check"><div class="check-head"><div><b>No self-reviews</b><p>Send a review of a paper from one of its own authors.</p></div>
+                <button class="btn btn-sm" data-demo="self">Run check</button></div><div class="check-result" id="demo-self" role="status"></div></div>
+              <div class="check"><div class="check-head"><div><b>Valid session assignment</b><p>Move an accepted paper into a session of another conference.</p></div>
+                <button class="btn btn-sm" data-demo="session">Run check</button></div><div class="check-result" id="demo-session" role="status"></div></div>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="conf-h">
+            <div class="panel-head"><h2 id="conf-h">Conferences</h2></div>
+            <div class="panel-body">
+              ${db.conferences.map(c => {
+                const tracks = db.tracks.filter(t => t.conference_id === c.conference_id);
+                const papers = db.papers.filter(p => tracks.some(t => t.track_id === p.track_id));
+                return `<div class="conf"><div class="conf-code">${esc(c.acronym)}</div><div>
+                  <div class="strong">${esc(c.name)}</div>
+                  <div class="conf-meta"><span class="meta">${icon("pin", "i-sm")}${esc(c.city)}, ${esc(c.country)}</span>
+                    <span class="meta">${icon("calendar", "i-sm")}${fmtShort(c.start_date)} – ${fmtDate(c.end_date)}</span></div>
+                  <div class="conf-meta"><span>${plural(tracks.length, "track")} · ${plural(papers.length, "paper")}</span><span>Reviews due ${fmtDate(c.review_deadline)}</span></div>
+                </div></div>`;
+              }).join("")}
+            </div>
+          </section>
+        </div>
+      </div>`;
+  },
+  programme() {
+    if (!db.sessions.length) return `<div class="empty"><strong>No sessions yet</strong>Create one in Sessions, then assign accepted papers to it.</div>`;
+    return db.conferences.filter(c => db.sessions.some(s => s.conference_id === c.conference_id)).map(c => {
+      const sessions = db.sessions.filter(s => s.conference_id === c.conference_id).sort(bySchedule);
+      const days = [...new Set(sessions.map(s => s.session_date))];
+      return `<div class="prog-conf"><b>${esc(c.acronym)}</b><span class="sub">${esc(c.name)} · ${esc(c.city)}</span></div>` + days.map(d => `
+        <div class="prog-day"><div class="prog-date">${fmtShort(d)}<span>${fmtDay(d)}</span></div><div class="prog-sessions">
+          ${sessions.filter(s => s.session_date === d).map(s => {
+            const talks = db.papers.filter(p => p.session_id === s.session_id).sort((a, b) => a.paper_id - b.paper_id);
+            return `<div class="prog-session"><div class="prog-time"><b>${fmtTime(s.start_time)}</b>–${fmtTime(s.end_time)}</div><div>
+              <div class="prog-title">${esc(s.title)}</div>
+              <div class="sub">${esc(s.room_label)} · chaired by ${esc(fullName(s.chair_id))}</div>
+              <ol class="talks">${talks.length ? talks.map((p, i) => `<li><span>${i + 1}</span>${esc(p.title)}</li>`).join("") : `<li class="none">Open slot — no papers assigned</li>`}</ol>
+            </div></div>`;
+          }).join("")}</div></div>`).join("");
+    }).join("");
+  },
+};
+
+views.users = {
+  title: "Users", icon: "users", noun: "user", path: "/users", key: "user_id",
+  sub: () => `${plural(db.users.length, "person", "people")} · ${db.users.filter(u => u.author).length} authors, ${db.users.filter(u => u.reviewer).length} reviewers.`,
+  rows: () => db.users,
+  get: id => userById(id),
+  label: u => `${u.given_name} ${u.surname}`,
+  columns: ["Name", "Email", "Phone", "Roles"],
+  emptyHint: "Add the first person with “New user”. Every user needs an author or reviewer profile.",
+  row: u => `
+    <td><div class="person">${avatar(`${u.given_name} ${u.surname}`)}<div><div class="strong">${esc(u.given_name)} ${esc(u.surname)}</div><div class="sub">${esc(u.affiliation)} · ${esc(u.country)}</div></div></div></td>
+    <td>${esc(u.email)}</td><td class="sub">${esc(u.phone_number)}</td>
+    <td>${u.author ? `<span class="badge role" title="Research: ${esc(u.author.research_areas.join(", "))}">Author</span> ` : ""}${u.reviewer ? `<span class="badge role reviewer" title="Expertise: ${esc(u.reviewer.expertise_areas.join(", "))}">Reviewer · ${u.reviewer.years_experience} yrs</span>` : ""}</td>`,
+  form(u = {}) {
+    const a = u.author, r = u.reviewer;
+    return `<div class="fields">
+        ${field("Given name", `<input name="given_name" value="${esc(u.given_name)}" autocomplete="off" required>`)}
+        ${field("Surname", `<input name="surname" value="${esc(u.surname)}" autocomplete="off" required>`)}
+        ${field("Email", `<input type="email" name="email" value="${esc(u.email)}" autocomplete="off" required>`, { full: true, hint: "Must be unique." })}
+        ${field("Affiliation", `<input name="affiliation" value="${esc(u.affiliation)}" required>`)}
+        ${field("Country", `<input name="country" value="${esc(u.country)}" required>`)}
+        ${field("Phone number", `<input type="tel" name="phone_number" value="${esc(u.phone_number)}" required>`, { full: true })}
+      </div>
+      <div class="section"><h3>Roles</h3><p>Pick at least one.</p>
+        <div class="role-box${a ? " on" : ""}"><label><input type="checkbox" name="is_author" ${a ? "checked" : ""}> Author</label>
+          <div class="fields">
+            ${field("ORCID", `<input name="orcid" value="${esc(a?.orcid)}" placeholder="0000-0000-0000-0000">`, { hint: "Optional" })}
+            ${field("Research areas", `<input name="research_areas" value="${esc(a?.research_areas.join(", "))}" placeholder="Databases, Machine Learning">`, { hint: "Separate with commas" })}
+          </div></div>
+        <div class="role-box${r ? " on" : ""}"><label><input type="checkbox" name="is_reviewer" ${r ? "checked" : ""}> Reviewer</label>
+          <div class="fields">
+            ${field("Years reviewing", `<input type="number" min="0" name="years_experience" value="${esc(r?.years_experience ?? 0)}">`)}
+            ${field("Expertise areas", `<input name="expertise_areas" value="${esc(r?.expertise_areas.join(", "))}" placeholder="Databases">`, { hint: "Separate with commas" })}
+          </div></div>
+      </div>`;
+  },
+  wire(f) {
+    f.querySelectorAll(".role-box input[type=checkbox]").forEach(cb =>
+      cb.addEventListener("change", () => cb.closest(".role-box").classList.toggle("on", cb.checked)));
+  },
+  body(f) {
+    const v = n => f.elements[n].value;
+    return {
+      given_name: v("given_name"), surname: v("surname"), email: v("email"),
+      affiliation: v("affiliation"), country: v("country"), phone_number: v("phone_number"),
+      author: f.elements.is_author.checked ? { orcid: orNull(v("orcid").trim()), research_areas: list(v("research_areas")) } : null,
+      reviewer: f.elements.is_reviewer.checked ? { years_experience: Number(v("years_experience")), expertise_areas: list(v("expertise_areas")) } : null,
+    };
+  },
+};
+
+function authorRow(a = {}) {
+  const authors = db.users.filter(u => u.author);
+  return `<div class="author-row">
+    <select class="a-id" aria-label="Author">${opts(authors, "user_id", u => `${u.given_name} ${u.surname} (#${u.user_id})`, a.author_id)}</select>
+    <input class="a-pos" type="number" min="1" aria-label="Author position" value="${esc(a.author_position ?? "")}" placeholder="#">
+    <label><input type="radio" name="corr" ${a.is_corresponding ? "checked" : ""}> Corresponding</label>
+    <button type="button" class="icon-btn danger" data-rm-author aria-label="Remove author">${icon("close", "i-sm")}</button></div>`;
+}
+
+views.papers = {
+  title: "Papers", icon: "papers", noun: "paper", path: "/papers", key: "paper_id",
+  sub: () => `${plural(db.papers.length, "paper")} · ${db.papers.filter(p => p.status === "accepted").length} accepted, ${db.papers.filter(p => p.session_id).length} scheduled.`,
+  rows: () => db.papers,
+  get: id => paperById(id),
+  label: p => `“${p.title}”`,
+  emptyHint: "Add a paper with its authors, keywords and first version.",
+  // The paper list is set as a proceedings table of contents: conference, then track, then entries.
+  renderList(papers) {
+    return `<div class="panel toc">${db.conferences.map(c => {
+      const tracks = db.tracks.filter(t => t.conference_id === c.conference_id);
+      return `<section class="toc-part" data-group aria-labelledby="part-${c.conference_id}">
+        <header class="toc-part-head"><span class="toc-code">${esc(c.acronym)}</span><h2 id="part-${c.conference_id}">${esc(c.name)}</h2>
+          <span class="sub">${esc(c.city)} · ${fmtShort(c.start_date)} – ${fmtDate(c.end_date)}</span></header>
+        ${tracks.map(t => {
+          const entries = papers.filter(p => p.track_id === t.track_id);
+          return `<div data-group><div class="toc-track"><h3>${esc(t.name)}</h3><span class="sub">${plural(entries.length, "paper")}</span></div>
+            ${entries.length ? `<ol class="toc-list">${entries.map(p => `<li class="toc-entry" data-row data-id="${p.paper_id}">
+              <div class="toc-line"><span class="toc-title">${esc(p.title)}</span><span class="leader" aria-hidden="true"></span><span class="toc-no">#${p.paper_id}</span></div>
+              <div class="toc-side">${statusBadge(p.status)}${rowActions(this, p)}</div>
+              <div class="byline">${p.authors.map(a => `${esc(a.full_name)}${a.is_corresponding ? `<span class="sr-only"> (corresponding author)</span><span aria-hidden="true">*</span>` : ""}`).join(" · ")}</div>
+              <div class="toc-meta"><span class="meta">${icon("file", "i-sm")}v${p.current_version_no}</span>
+                <span class="meta">${icon("calendar", "i-sm")}${p.session ? `${esc(p.session.title)}, ${fmtShort(p.session.session_date)} ${fmtTime(p.session.start_time)}` : "Not scheduled"}</span>
+                <span>${p.keywords.map(k => esc(k)).join(", ")}</span></div>
+            </li>`).join("")}</ol>` : `<p class="toc-empty">No papers in this track yet.</p>`}</div>`;
+        }).join("")}
+      </section>`;
+    }).join("")}
+    <div class="empty" id="no-match" hidden><strong>No matches</strong>No paper contains “<span id="no-match-q"></span>”.</div></div>`;
+  },
+  form(p = {}) {
+    const isNew = !p.paper_id;
+    const authors = p.authors?.length ? p.authors : [{ author_position: 1, is_corresponding: true }];
+    return `<div class="fields">
+        ${field("Title", `<input name="title" value="${esc(p.title)}" required>`, { full: true })}
+        ${field("Abstract", `<textarea name="abstract" rows="4" required>${esc(p.abstract)}</textarea>`, { full: true })}
+        ${field("Track", `<select name="track_id">${opts(db.tracks, "track_id", trackLabel, p.track_id)}</select>`, { full: true })}
+        ${field("Status", `<select name="status">${STATUSES.map(s => `<option ${s === (p.status ?? "submitted") ? "selected" : ""}>${s}</option>`).join("")}</select>`)}
+        ${field("Submitted on", `<input type="date" name="submission_date" value="${esc(p.submission_date ?? today())}" required>`)}
+        ${field("Session", `<select name="session_id">${opts(db.sessions, "session_id", sessionLabel, p.session_id, "Not scheduled")}</select>`, { full: true, hint: "Only accepted papers can be scheduled, and only in their own conference." })}
+        ${field("Keywords", `<input name="keywords" value="${esc(p.keywords?.join(", "))}" placeholder="query optimization, indexing" required>`, { full: true, hint: "Separate with commas" })}
+      </div>
+      <div class="section"><h3>Authors</h3><p>In author order. Exactly one is the corresponding author.</p>
+        <div class="author-head"><span>Author</span><span>Position</span><span>Contact</span><span></span></div>
+        <div id="authors">${authors.map(authorRow).join("")}</div>
+        <button type="button" class="btn btn-sm" data-add-author>${icon("plus", "i-sm")} Add author</button>
+      </div>
+      <div class="section">${isNew ? `<h3>First version</h3><p>Store where the file lives; no upload is needed.</p><div class="fields">
+          ${field("File location", `<input name="file_location" placeholder="papers/my-paper/v1.pdf" required>`, { full: true })}
+          ${field("Change note", `<input name="change_note">`, { full: true, hint: "Optional" })}</div>`
+        : `<h3>Versions</h3><p>The highest number is the current version. Changes here save immediately.</p>
+          <div class="versions">${p.versions.map((v, i) => `<div class="version" data-ver="${v.version_no}"><span class="vno">v${v.version_no}</span>
+            <div class="grow">${esc(v.file_location)}${i === 0 ? '<span class="current">current</span>' : ""}
+              <div class="sub">${new Date(v.uploaded_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${v.change_note ? " · " + esc(v.change_note) : ""}</div></div>
+            <button type="button" class="icon-btn" data-edit-ver="${v.version_no}" aria-label="Edit version ${v.version_no}">${icon("edit", "i-sm")}</button>
+            <button type="button" class="icon-btn danger" data-del-ver="${v.version_no}" aria-label="Delete version ${v.version_no}">${icon("trash", "i-sm")}</button></div>`).join("")}</div>
+          <div class="add-row"><input id="new-ver-file" aria-label="New version file location" placeholder="New file location"><input id="new-ver-note" aria-label="Change note" placeholder="Change note (optional)">
+            <button type="button" class="btn" data-add-ver>${icon("upload", "i-sm")} Add version</button></div>`}
+      </div>`;
+  },
+  body(f) {
+    const v = n => f.elements[n].value;
+    const body = {
+      title: v("title"), abstract: v("abstract"), track_id: Number(v("track_id")), submission_date: v("submission_date"),
+      status: v("status"), session_id: v("session_id") ? Number(v("session_id")) : null, keywords: list(v("keywords")),
+      authors: [...f.querySelectorAll(".author-row")].map(r => ({
+        author_id: Number($(".a-id", r).value), author_position: Number($(".a-pos", r).value),
+        is_corresponding: $("input[type=radio]", r).checked,
+      })),
+    };
+    if (f.elements.file_location) body.initial_version = { file_location: v("file_location"), change_note: orNull(v("change_note")) };
+    return body;
+  },
+  wire(f, p) {
+    f.addEventListener("click", async e => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.matches("[data-add-author]")) $("#authors").insertAdjacentHTML("beforeend", authorRow({ author_position: $("#authors").children.length + 1 }));
+      if (t.matches("[data-rm-author]")) t.closest(".author-row").remove();
+      if (!p?.paper_id) return;
+      const base = `/papers/${p.paper_id}/versions`;
+      const reopen = async title => { toast(title); await refresh(); openEditor("papers", p.paper_id); };
+      try {
+        if (t.matches("[data-add-ver]")) {
+          t.disabled = true;
+          await api("POST", base, { file_location: $("#new-ver-file").value, change_note: orNull($("#new-ver-note").value) });
+          await reopen("Version added");
+        }
+        if (t.matches("[data-del-ver]") && await confirmDialog(`Delete version ${t.dataset.delVer}?`, "The version record is removed from this paper. A paper keeps at least one version.")) {
+          await api("DELETE", `${base}/${t.dataset.delVer}`);
+          await reopen(`Version ${t.dataset.delVer} deleted`);
+        }
+        if (t.matches("[data-edit-ver]")) {
+          const v = p.versions.find(v => v.version_no === Number(t.dataset.editVer));
+          const row = t.closest(".version");
+          row.className = "version editing";
+          row.innerHTML = `<span class="vno">v${v.version_no}</span><div class="edit-fields">
+              <input class="ev-file" aria-label="File location" value="${esc(v.file_location)}">
+              <input class="ev-note" aria-label="Change note" value="${esc(v.change_note)}" placeholder="Change note (optional)">
+              <div class="edit-actions"><button type="button" class="btn btn-sm" data-ver-cancel>Cancel</button>
+              <button type="button" class="btn btn-sm btn-primary" data-ver-save="${v.version_no}">Save version</button></div></div>`;
+          $(".ev-file", row).focus();
+        }
+        if (t.matches("[data-ver-cancel]")) openEditor("papers", p.paper_id);
+        if (t.matches("[data-ver-save]")) {
+          const row = t.closest(".version");
+          t.disabled = true;
+          await api("PUT", `${base}/${t.dataset.verSave}`, { file_location: $(".ev-file", row).value, change_note: orNull($(".ev-note", row).value) });
+          await reopen(`Version ${t.dataset.verSave} updated`);
+        }
+      } catch (err) { t.disabled = false; toast("Version not changed", errText(err), "error"); }
+    });
+  },
+};
+
+views.reviews = {
+  title: "Reviews", icon: "reviews", noun: "review", path: "/reviews", key: "review_id",
+  sub: () => {
+    const avg = db.reviews.length ? (db.reviews.reduce((s, r) => s + r.overall_score, 0) / db.reviews.length).toFixed(2) : "—";
+    return `${plural(db.reviews.length, "completed review")} · average score ${avg} of 5.`;
+  },
+  rows: () => db.reviews,
+  get: id => db.reviews.find(r => r.review_id === id),
+  label: r => `#${r.review_id}`,
+  columns: ["Paper", "Reviewer", "Score", "Recommendation", "Submitted"],
+  emptyHint: "Record a completed review with “New review”.",
+  row: r => `
+    <td style="min-width:220px"><div class="strong">${esc(paperById(r.paper_id)?.title ?? "#" + r.paper_id)}</div><div class="sub">${esc(r.comments_for_authors.length > 90 ? r.comments_for_authors.slice(0, 88) + "…" : r.comments_for_authors)}</div></td>
+    <td><div class="person">${avatar(fullName(r.reviewer_id))}${esc(fullName(r.reviewer_id))}</div></td>
+    <td data-sort="${r.overall_score}">${scoreDots(r.overall_score)}<span>${r.overall_score}/5</span></td>
+    <td><span class="badge r-${r.recommendation}">${esc(r.recommendation)}</span></td>
+    <td class="sub" data-sort="${r.review_submission_date}">${fmtDate(r.review_submission_date)}</td>`,
+  form(r = {}) {
+    return `<div class="fields">
+        ${field("Paper", `<select name="paper_id">${opts(db.papers, "paper_id", p => `#${p.paper_id} ${p.title}`, r.paper_id)}</select>`, { full: true })}
+        ${field("Reviewer", `<select name="reviewer_id">${opts(db.users.filter(u => u.reviewer), "user_id", u => `${u.given_name} ${u.surname} (#${u.user_id})`, r.reviewer_id)}</select>`, { full: true, hint: "A paper's own authors can't review it." })}
+        ${field("Overall score", `<select name="overall_score">${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${n === (r.overall_score ?? 3) ? "selected" : ""}>${n} — ${["", "Poor", "Weak", "Fair", "Good", "Excellent"][n]}</option>`).join("")}</select>`)}
+        ${field("Recommendation", `<select name="recommendation">${["accept", "reject"].map(x => `<option ${x === r.recommendation ? "selected" : ""}>${x}</option>`).join("")}</select>`)}
+        ${field("Comments for authors", `<textarea name="comments_for_authors" rows="4" required>${esc(r.comments_for_authors)}</textarea>`, { full: true })}
+        ${field("Confidential comments", `<textarea name="confidential_comments" rows="2">${esc(r.confidential_comments)}</textarea>`, { full: true, hint: "Optional. Seen by the committee only." })}
+        ${field("Submitted on", `<input type="date" name="review_submission_date" value="${esc(r.review_submission_date ?? today())}" required>`)}
+      </div>`;
+  },
+  body(f) {
+    const v = n => f.elements[n].value;
+    return {
+      paper_id: Number(v("paper_id")), reviewer_id: Number(v("reviewer_id")), overall_score: Number(v("overall_score")),
+      recommendation: v("recommendation"), comments_for_authors: v("comments_for_authors"),
+      confidential_comments: orNull(v("confidential_comments")), review_submission_date: v("review_submission_date"),
+    };
+  },
+};
+
+views.sessions = {
+  title: "Sessions", icon: "sessions", noun: "session", path: "/sessions", key: "session_id",
+  sub: () => `${plural(db.sessions.length, "session")} · ${db.sessions.filter(s => !db.papers.some(p => p.session_id === s.session_id)).length} still empty.`,
+  rows: () => [...db.sessions].sort(bySchedule),
+  get: id => sessionById(id),
+  label: s => `“${s.title}”`,
+  columns: ["Session", "Conference", "When", "Room", "Chair", "Papers"],
+  emptyHint: "Create a session, then assign accepted papers to it.",
+  extraActions: () => `<button class="btn" data-assign>${icon("link", "i-sm")} Assign paper</button>`,
+  row: s => {
+    const papers = db.papers.filter(p => p.session_id === s.session_id);
+    return `
+    <td><div class="strong">${esc(s.title)}</div></td>
+    <td><span class="tag">${esc(confById(s.conference_id)?.acronym)}</span></td>
+    <td data-sort="${s.session_date}${s.start_time}">${fmtDate(s.session_date)}<div class="sub">${fmtTime(s.start_time)}–${fmtTime(s.end_time)}</div></td>
+    <td>${esc(s.room_label)}</td><td>${esc(fullName(s.chair_id))}</td>
+    <td data-sort="${papers.length}">${papers.length ? papers.map(p => `<div class="sub" title="${esc(p.title)}">#${p.paper_id} ${esc(p.title.length > 34 ? p.title.slice(0, 32) + "…" : p.title)}</div>`).join("") : '<span class="sub">Empty</span>'}</td>`;
+  },
+  form(s = {}) {
+    return `<div class="fields">
+        ${field("Title", `<input name="title" value="${esc(s.title)}" required>`, { full: true })}
+        ${field("Conference", `<select name="conference_id">${opts(db.conferences, "conference_id", c => `${c.acronym} — ${c.city}`, s.conference_id)}</select>`, { full: true })}
+        ${field("Date", `<input type="date" name="session_date" value="${esc(s.session_date)}" required>`, { full: true })}
+        ${field("Starts", `<input type="time" name="start_time" value="${esc(fmtTime(s.start_time))}" required>`)}
+        ${field("Ends", `<input type="time" name="end_time" value="${esc(fmtTime(s.end_time))}" required>`, { hint: "Must be after the start." })}
+        ${field("Room", `<input name="room_label" value="${esc(s.room_label)}" required>`)}
+        ${field("Chair", `<select name="chair_id"><option>Loading…</option></select>`, { hint: "From this conference's reviewer pool." })}
+      </div>`;
+  },
+  wire(f, s) {
+    const fillChairs = async () => {
+      const sel = f.elements.chair_id;
+      sel.disabled = true;
+      const pool = await api("GET", `/conferences/${f.elements.conference_id.value}/reviewer-pool`);
+      sel.innerHTML = opts(pool, "reviewer_id", r => `${r.full_name} (#${r.reviewer_id})`, s?.chair_id);
+      sel.disabled = false;
+    };
+    f.elements.conference_id.addEventListener("change", fillChairs);
+    fillChairs().catch(err => toast("Couldn't load the reviewer pool", errText(err), "error"));
+  },
+  body(f) {
+    const v = n => f.elements[n].value;
+    return {
+      conference_id: Number(v("conference_id")), title: v("title"), session_date: v("session_date"),
+      start_time: v("start_time"), end_time: v("end_time"), room_label: v("room_label"), chair_id: Number(v("chair_id")),
+    };
+  },
+};
+
+/* ---------- Rendering ---------- */
+let current = "overview", query = "", sort = null;
+
+function renderNav() {
+  $("#nav").innerHTML = Object.entries(views).map(([k, v]) =>
+    `<button class="nav-btn" data-view="${k}" ${k === current ? 'aria-current="page"' : ""}>${icon(v.icon)}${v.title}<span class="nav-count">${v.rows ? v.rows().length : ""}</span></button>`).join("");
+}
+
+function renderTable(v, rows) {
+  return `<div class="panel"><div class="table-wrap"><table>
+      <thead><tr>${v.columns.map((c, i) => `<th scope="col" ${sort?.col === i ? `aria-sort="${sort.dir}"` : ""}><button data-sort-col="${i}">${c}${icon("chevron", "i-sm sort")}</button></th>`).join("")}<th class="actions-col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${rows.map(r => `<tr data-row data-id="${r[v.key]}">${v.row(r)}<td class="actions">${rowActions(v, r)}</td></tr>`).join("")}</tbody>
+    </table></div><div class="empty" id="no-match" hidden><strong>No matches</strong>Nothing in ${v.title.toLowerCase()} contains “<span id="no-match-q"></span>”.</div></div>`;
+}
+
+function renderView() {
+  const v = views[current];
+  document.title = `${v.title} · ConfDesk Admin`;
+  $("#page-title").textContent = v.title;
+  $("#page-sub").textContent = v.sub();
+  $("#content").removeAttribute("aria-busy");
+  $("#head-actions").innerHTML = v.rows ? `
+    <div class="search">${icon("search", "i-sm")}<label class="sr-only" for="q">Search ${v.title.toLowerCase()}</label>
+      <input id="q" type="search" placeholder="Search ${v.title.toLowerCase()}" value="${esc(query)}" autocomplete="off"></div>
+    ${v.extraActions ? v.extraActions() : ""}
+    <button class="btn btn-primary" data-new>${icon("plus", "i-sm")} New ${v.noun}</button>` : "";
+  if (!v.rows) { $("#content").innerHTML = v.render(); return; }
+  const rows = v.rows();
+  $("#content").innerHTML = !rows.length ? `<div class="panel empty"><strong>No ${v.title.toLowerCase()} yet</strong>${v.emptyHint}</div>`
+    : v.renderList ? v.renderList(rows) : renderTable(v, rows);
+  if (sort && !v.renderList) applySort();
+  applySearch();
+  $("#q").addEventListener("input", e => { query = e.target.value; applySearch(); });
+}
+
+function applySearch() {
+  const q = query.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll("#content [data-row]").forEach(el => {
+    const hit = !q || el.textContent.toLowerCase().includes(q);
+    el.hidden = !hit; shown += hit;
+  });
+  // Hide conference and track groups that have nothing left to show while searching.
+  [...document.querySelectorAll("#content [data-group]")].reverse().forEach(g => {
+    g.hidden = !!q && !g.querySelector("[data-row]:not([hidden])");
+  });
+  const nm = $("#no-match");
+  if (nm) { nm.hidden = shown > 0 || !q; $("#no-match-q").textContent = query.trim(); }
+}
+
+function applySort() {
+  const tbody = $("#content tbody");
+  const key = tr => { const td = tr.children[sort.col]; return td.dataset.sort ?? td.textContent.trim().toLowerCase(); };
+  const rows = [...tbody.children].sort((a, b) => {
+    const x = key(a), y = key(b), nx = Number(x), ny = Number(y);
+    const c = !isNaN(nx) && !isNaN(ny) && x !== "" && y !== "" ? nx - ny : x.localeCompare(y);
+    return sort.dir === "ascending" ? c : -c;
+  });
+  tbody.append(...rows);
+}
+
+async function refresh() { await loadAll(); renderNav(); renderView(); }
+
+/* ---------- Edit panel ---------- */
+function openEditor(viewKey, id) {
+  const v = views[viewKey];
+  const item = id != null ? v.get(id) : undefined;
+  const drawer = $("#drawer");
+  drawer.innerHTML = `<form novalidate>
+    <div class="drawer-head"><h2 id="drawer-title">${item ? `Edit ${v.noun}` : `New ${v.noun}`}</h2>
+      ${item ? `<span class="tag">#${item[v.key]}</span>` : ""}
+      <button type="button" class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
+    <div class="drawer-body">${v.form(item)}</div>
+    <div class="drawer-foot"><button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn btn-primary" data-save>${item ? "Save changes" : `Create ${v.noun}`}</button></div></form>`;
+  const f = $("form", drawer);
+  f.querySelectorAll("[data-close]").forEach(b => (b.onclick = () => drawer.close()));
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!f.reportValidity()) return;
+    const btn = f.querySelector("[data-save]"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      const saved = await api(item ? "PUT" : "POST", item ? `${v.path}/${id}` : v.path, v.body(f));
+      drawer.close();
+      toast(item ? `${cap(v.noun)} saved` : `${cap(v.noun)} created`, `${cap(v.noun)} #${saved[v.key]} is up to date.`);
+      await refresh();
+    } catch (err) {
+      toast(`${cap(v.noun)} not saved`, errText(err), "error");
+    } finally { btn.disabled = false; btn.textContent = label; }
+  });
+  v.wire?.(f, item);
+  if (!drawer.open) drawer.showModal();
+  f.querySelector("input:not([type=checkbox]), select, textarea")?.focus();
+}
+
+function openAssign() {
+  const drawer = $("#drawer");
+  drawer.innerHTML = `<form>
+    <div class="drawer-head"><h2 id="drawer-title">Assign a paper to a session</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
+    <div class="drawer-body"><div class="fields">
+      ${field("Paper", `<select name="paper_id">${opts(db.papers, "paper_id", p => `#${p.paper_id} ${p.title} (${p.status})`)}</select>`, { full: true })}
+      ${field("Session", `<select name="session_id">${opts([...db.sessions].sort(bySchedule), "session_id", sessionLabel, "", "Remove from its session")}</select>`, { full: true, hint: "The paper must be accepted, and its track must belong to the session's conference." })}
+    </div></div>
+    <div class="drawer-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" data-save>Save assignment</button></div></form>`;
+  const f = $("form", drawer);
+  f.querySelectorAll("[data-close]").forEach(b => (b.onclick = () => drawer.close()));
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const pid = f.elements.paper_id.value, sid = f.elements.session_id.value, btn = f.querySelector("[data-save]");
+    btn.disabled = true;
+    try {
+      await api("PUT", `/papers/${pid}/session`, { session_id: sid ? Number(sid) : null });
+      drawer.close();
+      toast("Assignment saved", sid ? `Paper #${pid} is now in session #${sid}.` : `Paper #${pid} is no longer scheduled.`);
+      await refresh();
+    } catch (err) { toast("Assignment rejected", errText(err), "error"); }
+    finally { btn.disabled = false; }
+  });
+  drawer.showModal();
+}
+
+/* ---------- Required-check demonstrations ---------- */
+async function runDemo(kind, btn) {
+  const out = $(`#demo-${kind}`);
+  const show = (html, ok) => { out.className = `check-result show ${ok ? "ok" : "bad"}`; out.innerHTML = html; };
+  btn.disabled = true;
+  try {
+    if (kind === "self") {
+      const paper = db.papers.find(p => p.authors.some(a => userById(a.author_id)?.reviewer));
+      const author = paper.authors.find(a => userById(a.author_id)?.reviewer);
+      await api("POST", "/reviews", { paper_id: paper.paper_id, reviewer_id: author.author_id, overall_score: 5, recommendation: "accept",
+        comments_for_authors: "Demo self-review", review_submission_date: today() });
+      show(`${icon("alert", "i-sm")}<span>The server accepted it. The check is not working.</span>`, true);
+    } else {
+      const paper = db.papers.find(p => p.status === "accepted" && !p.session_id) || db.papers.find(p => p.status === "accepted");
+      const conf = trackById(paper.track_id).conference_id;
+      const session = db.sessions.find(s => s.conference_id !== conf);
+      await api("PUT", `/papers/${paper.paper_id}/session`, { session_id: session.session_id });
+      await api("PUT", `/papers/${paper.paper_id}/session`, { session_id: paper.session_id }); // put it back if the rule ever let it through
+      show(`${icon("alert", "i-sm")}<span>The server accepted it. The check is not working.</span>`, true);
+    }
+  } catch (err) {
+    show(`${icon("block", "i-sm")}<span><b>Rejected.</b> ${esc(err.message)} <code>${esc(err.code ?? "")} · HTTP ${err.status ?? "?"}</code></span>`, false);
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button, [data-row]");
+  if (!t || t.closest("dialog")) return;
+  const v = views[current];
+  if (t.dataset.view) { current = t.dataset.view; query = ""; sort = null; renderNav(); renderView(); scrollTo(0, 0); return; }
+  if (t.dataset.filter) { current = "papers"; query = t.dataset.filter; sort = null; renderNav(); renderView(); return; }
+  if (t.dataset.demo) { runDemo(t.dataset.demo, t); return; }
+  if (t.dataset.sortCol) {
+    const col = Number(t.dataset.sortCol);
+    sort = { col, dir: sort?.col === col && sort.dir === "ascending" ? "descending" : "ascending" };
+    renderView(); return;
+  }
+  if (t.matches("[data-new]")) { openEditor(current, null); return; }
+  if (t.matches("[data-assign]")) { openAssign(); return; }
+  if (t.dataset.edit) { openEditor(current, Number(t.dataset.edit)); return; }
+  if (t.dataset.del) {
+    const id = Number(t.dataset.del), item = v.get(id);
+    if (!await confirmDialog(`Delete ${v.noun} ${v.label(item)}?`, "This can't be undone.")) return;
+    try { await api("DELETE", `${v.path}/${id}`); toast(`${cap(v.noun)} deleted`, `${cap(v.noun)} #${id} was removed.`); await refresh(); }
+    catch (err) { toast(`${cap(v.noun)} not deleted`, errText(err), "error"); }
+    return;
+  }
+  if (t.matches("[data-row]")) openEditor(current, Number(t.dataset.id));
+});
+
+refresh().catch(err => {
+  $("#page-sub").textContent = "";
+  $("#content").innerHTML = `<div class="panel empty"><strong>Couldn't reach the server</strong>${esc(err.message)}. The free server may still be waking up.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`;
+});
+</script>
+</body>
+</html>

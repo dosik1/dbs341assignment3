@@ -1,4 +1,6 @@
-# Swagger CRUD demonstration
+# CRUD demonstration
+
+The admin page at `/` runs every step below with forms: the Users, Papers, Reviews and Sessions sections ("New …" button, click a row to edit, bin icon to delete) and the "Assign paper" button on Sessions. Rejections appear as red notifications. The two "Run check" buttons on the Overview page trigger the self-review and invalid-session rejections in one click. The Swagger steps below do the same through `/docs`.
 
 Open `/docs` on the running app. The examples assume the initial dataset. Use the IDs returned by POST when editing or deleting newly created records.
 

@@ -122,9 +122,10 @@ class ApiTests(unittest.TestCase):
         docs = self.client.get("/docs")
         self.assertEqual(docs.status_code, 200)
         self.assertIn("Swagger UI", docs.text)
-        root = self.client.get("/", follow_redirects=False)
-        self.assertEqual(root.status_code, 307)
-        self.assertEqual(root.headers["location"], "/docs")
+        root = self.client.get("/")
+        self.assertEqual(root.status_code, 200)
+        self.assertIn("ConfDesk Admin", root.text)
+        self.assertIn('href="/docs"', root.text)
 
         for url, field, expected in (
             ("/conferences", "conference_id", [1, 2, 3]),
