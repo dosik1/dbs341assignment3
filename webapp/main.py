@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -79,6 +79,11 @@ def create_app() -> FastAPI:
     app.include_router(papers_router)
     app.include_router(reviews_router)
     app.include_router(sessions_router)
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        # The bare application URL opens the interactive API documentation.
+        return RedirectResponse("/docs")
 
     @app.get("/health", tags=["Health"])
     def health(connection: Database) -> dict[str, str]:
